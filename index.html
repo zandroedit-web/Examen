@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Un papelito para ti 💌</title>
+<style>
+:root{--bg:#f6d9e0;--paper:#fffdf6;--ink:#3a2a30;--accent:#e0457b;--ok:#2e9e5b;--bad:#d33;--line:#e9dfd0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1a22;--paper:#fffdf6;--ink:#3a2a30}}
+:root[data-theme="dark"]{--bg:#2a1a22;--paper:#fffdf6;--ink:#3a2a30}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);display:flex;justify-content:center;align-items:center;padding:28px 14px;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive,sans-serif;color:var(--ink)}
+.wrap{position:relative;width:100%;max-width:440px;height:600px;perspective:1400px}
+.page{position:absolute;inset:0;background:var(--paper);border-radius:6px;padding:46px 22px 20px;box-shadow:0 6px 18px rgba(0,0,0,.25);
+background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);transform-origin:top center;transition:transform .9s ease,opacity .3s ease .6s;overflow-y:auto;display:flex;flex-direction:column}
+.page.gone{transform:rotateX(-110deg);opacity:0;pointer-events:none}
+.page:not(.cur):not(.gone){pointer-events:none}
+.n{font-size:13px;opacity:.6;margin:0 0 6px}
+h2{font-size:21px;margin:0 0 16px;line-height:1.3}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:11px 14px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:12px;cursor:pointer}
+.opt:active{transform:scale(.98)}
+.opt.ok{background:#d6f5e1;border-color:var(--ok)}
+.opt.bad{background:#fde0e0;border-color:var(--bad);animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+label{display:block;font-size:15px;margin:6px 0 4px}
+textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.8);border:2px solid var(--ink);border-radius:10px;padding:8px;resize:vertical;min-height:90px}
+.msg{min-height:22px;font-size:14px;color:var(--bad);margin:6px 0}
+.msg.good{color:var(--ok)}
+.next{margin-top:auto;align-self:flex-end;font:inherit;font-size:16px;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:10px 22px;cursor:pointer}
+.next:disabled{opacity:.35;cursor:default}
+.staple{position:absolute;top:-6px;left:50%;width:56px;height:12px;margin-left:-28px;z-index:50;background:linear-gradient(#e6e6e6,#8d8d8d 60%,#cfcfcf);border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.4);pointer-events:none}
+.center{text-align:center;align-items:center;justify-content:center}
+.big{font-size:30px;margin:10px 0}
+.row{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:14px}
+.btn{font:inherit;border:0;border-radius:999px;color:#fff;cursor:pointer;line-height:1.2}
+.yes{background:var(--ok);padding:.5em 1.4em}
+.no{background:#888;padding:.5em 1.2em}
+.love{font-size:34px;color:var(--accent);font-weight:bold;line-height:1.25;animation:pop .8s ease}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"><div class="staple"></div></div>
+<script>
+const Q=[
+{t:'mc',q:'¿Qué día nos conocimos?',o:['4/12/2026','4/20/2087','31/2/2027','4/12/2027'],c:0},
+{t:'mc',q:'¿Cuánto mides tú y cuánto mido yo?',o:['1,78 y 1,20','2,40 y 8,80','1,70 y 1,65','1,76 y 1,61'],c:3},
+{t:'txt',q:'¿Qué es lo que más te gusta de mí y lo que menos?',f:[['Lo que más me gusta de ti…',1],['Lo que menos me gusta de ti…',1]]},
+{t:'txt',q:'¿Cuál es tu cita ideal? Desarrolla tu respuesta.',f:[['Mi cita ideal es… (mínimo 3 líneas)',3]]},
+{t:'mc',q:'¿Cuál es nuestra película favorita?',o:['One Piece: God Valley y Hello Kitty','Pepito y Joaquín','Estoy enamorado de ti y Me gustas','One Piece: Estampida y 10 razones para odiarte'],c:3},
+{t:'txt',q:'¿Qué piensas de mí? (mínimo 3 líneas)',f:[['Escribe aquí, una idea por línea…',3]]}
+];
+const ans={},L='ABCD',wrap=document.getElementById('wrap'),pages=[];
+function mk(){const p=document.createElement('div');p.className='page';p.style.zIndex=100-pages.length;wrap.appendChild(p);pages.push(p);return p}
+function flip(i){pages[i].classList.add('gone');pages[i].classList.remove('cur');if(pages[i+1])pages[i+1].classList.add('cur')}
+Q.forEach((q,i)=>{
+ const p=mk(),nx=document.createElement('button'),msg=document.createElement('div');
+ p.innerHTML='<p class="n">Pregunta '+(i+1)+' de '+Q.length+'</p><h2></h2>';p.querySelector('h2').textContent=q.q;
+ msg.className='msg';nx.className='next';nx.textContent='Siguiente →';
+ if(q.t==='mc'){
+  nx.disabled=true;
+  q.o.forEach((o,k)=>{const b=document.createElement('button');b.className='opt';b.textContent=L[k]+') '+o;
+   b.onclick=()=>{if(!nx.disabled)return;
+    if(k===q.c){b.classList.add('ok');msg.className='msg good';msg.textContent='¡Correcto! 💖';nx.disabled=false;
+     p.querySelectorAll('.opt').forEach(x=>x.disabled=true)}
+    else{b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');msg.className='msg';msg.textContent='Mmm… no es esa, prueba otra 😏'}};
+   p.appendChild(b)});
+  p.appendChild(msg);nx.onclick=()=>flip(i);
+ }else{
+  const tas=q.f.map(([l,min])=>{const lb=document.createElement('label');lb.textContent=l;const t=document.createElement('textarea');p.append(lb,t);return[t,min]});
+  p.appendChild(msg);
+  nx.onclick=()=>{
+   for(const[t,min]of tas){const n=t.value.split('\n').filter(s=>s.trim()).length;
+    if(!t.value.trim()){msg.textContent='Tienes que responder esto 🥺';return}
+    if(n<min){msg.textContent='Escribe al menos '+min+' líneas (pulsa Enter para cambiar de línea) 💕';return}}
+   ans[i]=tas.map(([t],j)=>q.f[j][0]+' '+t.value.trim());flip(i)};
+ }
+ p.appendChild(nx);
+});
+/* Carta final */
+const f=mk();f.classList.add('center');
+f.innerHTML='<div id="ask"><div class="big">💌</div><h2 style="font-size:28px">¿Quieres ser mi novia?</h2><div class="row"><button class="btn yes" id="a" style="font-size:20px">A) Sí</button><button class="btn no" id="b" style="font-size:20px">B) No</button></div></div>'+
+'<div id="sure" class="hide"><h2 style="font-size:28px">¿Estás segura?</h2><div class="row"><button class="btn yes" id="y2">Sí</button><button class="btn no" id="n2">No</button></div></div>'+
+'<div id="again" class="hide"><div class="big">💌</div><h2 style="font-size:28px">¿Quieres ser mi novia?</h2><div class="row"><button class="btn yes" id="y3" style="font-size:24px">Sí</button></div></div>'+
+'<div id="love" class="hide love">TE AMO MUCHÍSIMO 💖<div id="st" style="font:14px/1.4 sans-serif;color:var(--ink);margin-top:14px;font-weight:normal"></div><button class="btn yes hide" id="snd" style="font-size:15px;margin-top:10px">📩 Enviar mis respuestas</button> <a id="ml" class="btn yes hide" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;font-size:15px;margin-top:10px">✉️ Enviar por correo</a></div>';
+pages[0].classList.add('cur');
+const $=id=>document.getElementById(id);
+let ys=18,ns=16,tries=0;
+function resumen(){return 'Respuestas 💌\n\n'+Object.keys(ans).map(k=>'Pregunta '+(+k+1)+': '+Q[k].q+'\n'+ans[k].join('\n')).join('\n\n')+'\n\nResultado: dijo que SÍ'+(tries?' (tras pulsar No '+tries+' veces 😅)':'')}
+async function send(){const st=$('st'),sb=$('snd');
+ sb.onclick=async()=>{const t=resumen();try{if(navigator.share){await navigator.share({text:t});return}}catch(e){return}try{await navigator.clipboard.writeText(t);st.textContent='Copiado ✅ pégalo en un mensaje y mándaselo'}catch(e){st.textContent='No se pudo copiar'}};
+ try{const db=await claude.use('db');if(!db)throw 0;await db.doc('answers/r'+Date.now()).set({text:resumen(),at:new Date().toISOString()});st.textContent='Respuestas enviadas ✅'}catch(e){st.textContent='Una cosa más: pulsa para enviarle tus respuestas 💕';sb.classList.remove('hide');const m=$('ml');m.href='mailto:alejandropower267@gmail.com?subject='+encodeURIComponent('Sus respuestas 💌')+'&body='+encodeURIComponent(resumen());m.classList.remove('hide')}}
+function win(){send();$('ask').classList.add('hide');$('sure').classList.add('hide');$('again').classList.add('hide');$('love').classList.remove('hide');f.style.overflow='hidden'}
+$('a').onclick=win;$('y3').onclick=win;
+$('y2').onclick=()=>{ns=Math.min(ns*1.3+2,110);$('n2').style.fontSize=ns+'px'};
+$('b').onclick=()=>{$('ask').classList.add('hide');$('sure').classList.remove('hide');$('y2').style.fontSize=ys+'px';$('n2').style.fontSize=ns+'px'};
+$('n2').onclick=()=>{tries++;$('sure').classList.add('hide');$('again').classList.remove('hide')};
+</script>
+</body>
+</html>
